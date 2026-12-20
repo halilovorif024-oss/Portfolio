@@ -15,7 +15,7 @@ function formatDate(value) {
 
 function RepoCard({ repo }) {
   return (
-    <article className="card h-full min-w-0 border border-base-300 bg-base-200/70 transition-colors hover:border-primary/40">
+    <article className="relative card h-full min-w-0 border border-base-300 bg-base-200/70 transition-colors hover:border-primary/40">
       <div className="card-body gap-4 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <h2 className="min-w-0 break-all font-mono text-base font-semibold">
@@ -23,7 +23,7 @@ function RepoCard({ repo }) {
               href={repo.htmlUrl}
               target="_blank"
               rel="noreferrer"
-              className="hover:text-primary"
+              className="hover:text-primary after:absolute after:inset-0 after:content-['']"
             >
               {repo.name}
             </a>
@@ -45,7 +45,7 @@ function RepoCard({ repo }) {
               {repo.language}
             </span>
           )}
-          {repo.topics.slice(0, 2).map((topic) => (
+          {repo.topics?.slice(0, 2).map((topic) => (
             <span key={topic} className="badge badge-ghost text-xs">{topic}</span>
           ))}
         </div>
@@ -65,7 +65,7 @@ function RepoCard({ repo }) {
               href={repo.homepage}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-primary hover:underline"
+              className="relative z-10 inline-flex items-center gap-1.5 text-primary hover:underline"
             >
               Демо <FaExternalLinkAlt aria-hidden="true" />
             </a>
