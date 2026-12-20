@@ -1,0 +1,20 @@
+{
+  "name": "Аббос — Frontend-разработчик",
+  "short_name": "Аббос",
+  "description": "Портфолио, проекты и контакты",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0a0f16",
+  "theme_color": "#0a0f16",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
