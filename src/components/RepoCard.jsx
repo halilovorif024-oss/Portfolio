@@ -25,7 +25,8 @@ function RepoCard({ repo }) {
               rel="noreferrer"
               className="hover:text-primary after:absolute after:inset-0 after:content-['']"
             >
-              {repo.name}
+
+            {repo.name}
             </a>
           </h2>
           <FaGithub className="mt-0.5 shrink-0 text-lg text-base-content/25" aria-hidden="true" />

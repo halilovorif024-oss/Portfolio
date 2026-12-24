@@ -5,6 +5,7 @@ import App from './App.jsx'
 import About from './pages/About.jsx';
 import Projects from './pages/Projects.jsx'
 import Contact from './pages/Contact.jsx'
+import Design from './pages/Design.jsx'
 import NotFound from './pages/NotFound.jsx'
 
 import {
@@ -29,6 +30,14 @@ const router = createHashRouter([
       {
         path:"/projects",
         element:<Projects/>
+      },
+      {
+        path:"/design",
+        element:<Design/>
+      },
+      {
+        path:"/design/:section",
+        element:<Design/>
       },
       {
         path:"/contact",
