@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink, useLocation, useMatch } from 'react-router-dom'
 import {
   FaChevronDown,
   FaChevronRight,
@@ -38,10 +38,10 @@ const linkClass = ({ isActive }) =>
   }`
 
 function Sidebar({ onNavigate }) {
-  const [designOpen, setDesignOpen] = useState(false)
+  const [designOpen, setDesignOpen] = useState(null)
   const location = useLocation()
-  const isDesignRoute = location.pathname.startsWith('/design')
-  const designExpanded = designOpen || isDesignRoute
+  const isDesignRoute = Boolean(useMatch('/design/*'))
+  const designExpanded = designOpen ?? isDesignRoute
 
   return (
     <aside className="flex h-dvh w-[min(18rem,85vw)] flex-col overflow-y-auto border-r border-base-300 bg-base-200 px-5 py-6 lg:h-screen lg:w-72">
@@ -77,7 +77,7 @@ function Sidebar({ onNavigate }) {
             </NavLink>
             <button
               type="button"
-              onClick={() => setDesignOpen((open) => !open)}
+              onClick={() => setDesignOpen(!designExpanded)}
               aria-label={designExpanded ? 'Свернуть Дизайн' : 'Развернуть Дизайн'}
               aria-expanded={designExpanded}
               className="mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-field text-base-content/45 hover:bg-base-300/60 hover:text-base-content"
@@ -94,7 +94,7 @@ function Sidebar({ onNavigate }) {
                 <div
                   key={slug}
                   className={`flex min-h-9 items-center gap-1 rounded-field px-2 py-1 transition-colors ${
-                    location.pathname === `/design/${slug}`
+                    location.pathname.replace(/\/$/, '') === `/design/${slug}`
                       ? 'bg-primary/10 text-primary'
                       : 'text-base-content/50 hover:bg-base-300/60 hover:text-base-content'
                   }`}
@@ -110,6 +110,8 @@ function Sidebar({ onNavigate }) {
                   </NavLink>
                   <a
                     href={href}
+                    target={href.startsWith('http') ? '_blank' : undefined}
+                    rel={href.startsWith('http') ? 'noreferrer' : undefined}
                     onClick={onNavigate}
                     title={`${name}: ссылка на проект`}
                     aria-label={`${name}: ссылка на проект`}
