@@ -11,6 +11,7 @@ function normalizeRepo(repo) {
     description: repo.description,
     htmlUrl: repo.html_url,
     homepage: repo.homepage,
+    hasPages: repo.has_pages,
     language: repo.language,
     stars: repo.stargazers_count ?? 0,
     forks: repo.forks_count ?? 0,
@@ -19,85 +20,89 @@ function normalizeRepo(repo) {
   };
 }
 
+function validRepos(repos) {
+  return Array.isArray(repos) && repos.every(repo =>
+    repo?.id != null && typeof repo.name === 'string' &&
+    typeof repo.htmlUrl === 'string' && Array.isArray(repo.topics)
+  );
+}
+
+async function fetchRepos(signal) {
+  let url = `${GITHUB_API}/repos?per_page=100&sort=updated`;
+  const repos = [];
+  while (url) {
+    const response = await fetch(url, {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal,
+    });
+    if (!response.ok) throw new Error(`GitHub ответил с кодом ${response.status}`);
+
+    const page = (await response.json()).map(normalizeRepo);
+    if (!validRepos(page)) throw new Error('Некорректные данные GitHub');
+    repos.push(...page);
+    url = response.headers.get('Link')?.match(/<([^>]+)>;\s*rel="next"/)?.[1];
+  }
+  return repos;
+}
+
 export function useGithubData() {
   const [repos, setRepos] = useState([]);
-  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [source, setSource] = useState(null);
   const [error, setError] = useState('');
   const controllerRef = useRef(null);
-  const mountedRef = useRef(true);
 
   const load = useCallback(async () => {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
 
-    let hasCache = false;
-    try {
-      const cached = await localforage.getItem(CACHE_KEY);
-      if (cached?.repos?.length) {
-        setRepos(cached.repos);
-        setUser(cached.user ?? null);
-        setSource('cache');
-        setLoading(false);
-        hasCache = true;
-      }
-    } catch {
-      // Приватный режим браузера может запретить локальное хранилище — не мешаем загрузке.
+    const cached = await localforage.getItem(CACHE_KEY).catch(() => null);
+    if (controller.signal.aborted) return;
+    const hasCache = validRepos(cached?.repos);
+    if (hasCache) {
+      setRepos(cached.repos);
+      setSource('cache');
     }
 
+    const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const userResponse = await fetch(GITHUB_API, {
-        headers: { Accept: 'application/vnd.github+json' },
-        signal: controller.signal,
-      });
-      if (!userResponse.ok) throw new Error(`GitHub ответил с кодом ${userResponse.status}`);
-
-      const reposResponse = await fetch(`${GITHUB_API}/repos?per_page=100&sort=updated`, {
-        headers: { Accept: 'application/vnd.github+json' },
-        signal: controller.signal,
-      });
-      if (!reposResponse.ok) throw new Error(`GitHub ответил с кодом ${reposResponse.status}`);
-
-      const [githubUser, githubRepos] = await Promise.all([
-        userResponse.json(),
-        reposResponse.json(),
-      ]);
-
+      const nextRepos = await fetchRepos(controller.signal);
       if (controller.signal.aborted) return;
 
-      const nextRepos = githubRepos.map(normalizeRepo);
       setRepos(nextRepos);
-      setUser(githubUser);
       setSource('github');
       setError('');
-      setLoading(false);
-
-      localforage.setItem(CACHE_KEY, { repos: nextRepos, user: githubUser }).catch(() => {});
+      localforage.setItem(CACHE_KEY, { repos: nextRepos }).catch(() => {});
     } catch (requestError) {
-      if (controller.signal.aborted) return;
-
+      if (controllerRef.current !== controller) return;
       setError(requestError.message || 'Не удалось получить данные GitHub');
       if (!hasCache) {
         setRepos(fallbackRepos);
         setSource('seed');
       }
-      setLoading(false);
+    } finally {
+      clearTimeout(timeout);
+      if (controllerRef.current === controller) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    mountedRef.current = true;
-    // Микротаска убирает синхронное обновление состояния внутри effect.
-    Promise.resolve().then(() => {
-      if (mountedRef.current) load();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) load();
     });
     return () => {
-      mountedRef.current = false;
+      active = false;
       controllerRef.current?.abort();
+      controllerRef.current = null;
     };
   }, [load]);
 
-  return { repos, user, loading, source, error, refresh: load };
+  function refresh() {
+    setLoading(true);
+    return load();
+  }
+
+  return { repos, loading, source, error, refresh };
 }

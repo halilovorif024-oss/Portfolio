@@ -24,7 +24,7 @@ function SkeletonCard() {
 }
 
 function Projects() {
-  const { repos, user, loading, source, error, refresh } = useGithubData()
+  const { repos, loading, source, error, refresh } = useGithubData()
   const [query, setQuery] = useState('')
   const [sortKey, setSortKey] = useState(sortOptions[0].value)
   const [language, setLanguage] = useState('all')
@@ -34,8 +34,9 @@ function Projects() {
     [repos],
   )
 
+  const activeLanguage = languages.includes(language) ? language : 'all'
   const visibleRepos = useMemo(() => {
-    let result = language === 'all' ? repos : repos.filter((repo) => repo.language === language)
+    let result = activeLanguage === 'all' ? repos : repos.filter((repo) => repo.language === activeLanguage)
 
     if (query.trim()) {
       result = matchSorter(result, query.trim(), {
@@ -44,9 +45,7 @@ function Projects() {
     }
 
     return [...result].sort(sortBy(sortKey, (key, value) => key === 'name' ? String(value).toLowerCase() : value))
-  }, [repos, query, sortKey, language])
-
-  const showNotice = source === 'cache' || source === 'seed' || Boolean(error)
+  }, [repos, query, sortKey, activeLanguage])
 
   return (
     <section className="page-shell page-shell-wide py-10 sm:py-14 lg:py-20">
@@ -58,9 +57,9 @@ function Projects() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {user?.public_repos != null && (
+          {(source === 'github' || source === 'cache') && (
             <span className="font-mono text-xs text-base-content/40">
-              {user.public_repos} публичных репозиториев
+              {repos.length} публичных репозиториев
             </span>
           )}
           <a href={profile.github} target="_blank" rel="noreferrer" className="btn btn-outline">
@@ -69,14 +68,14 @@ function Projects() {
         </div>
       </div>
 
-      {showNotice && (
+      {error && (
         <div role="status" className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-field border border-warning/25 bg-warning/5 px-4 py-3 text-sm text-base-content/65">
           <span>
             {source === 'seed'
               ? 'GitHub API недоступен — показаны сохранённые данные проектов.'
               : 'Показана кешированная копия — получить свежие данные не удалось.'}
           </span>
-          <button type="button" onClick={refresh} className="btn btn-ghost btn-sm">
+          <button type="button" onClick={refresh} disabled={loading} className="btn btn-ghost btn-sm">
             <FaSync className={loading ? 'animate-spin' : ''} aria-hidden="true" /> Обновить
           </button>
         </div>
@@ -96,7 +95,7 @@ function Projects() {
         </label>
 
         <select
-          value={language}
+          value={activeLanguage}
           onChange={(event) => setLanguage(event.target.value)}
           aria-label="Фильтр по языку"
           className="select select-bordered w-full min-w-0 text-sm sm:w-auto"
@@ -120,7 +119,7 @@ function Projects() {
       </div>
 
       <p className="mt-5 font-mono text-xs text-base-content/35">
-        {loading ? 'Загружаем репозитории…' : `Показано ${visibleRepos.length} из ${repos.length}`}
+        {loading && !source ? 'Загружаем репозитории…' : `Показано ${visibleRepos.length} из ${repos.length}`}
       </p>
 
       <div className="mt-4 grid gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">

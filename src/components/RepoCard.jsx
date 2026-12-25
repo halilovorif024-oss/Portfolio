@@ -1,4 +1,4 @@
-import { FaCodeBranch, FaExternalLinkAlt, FaGithub, FaStar } from 'react-icons/fa'
+import { FaCode, FaCodeBranch, FaGithub, FaStar } from 'react-icons/fa'
 
 const languageColors = {
   JavaScript: '#f1e05a',
@@ -9,24 +9,42 @@ const languageColors = {
 }
 
 function formatDate(value) {
-  if (!value) return ''
-  return new Intl.DateTimeFormat('ru-RU', { month: 'short', year: 'numeric' }).format(new Date(value))
+  const date = new Date(value)
+  if (!value || Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('ru-RU', { month: 'short', year: 'numeric' }).format(date)
+}
+
+function projectUrlFromRepo({ homepage, htmlUrl, name, hasPages }) {
+  const link = homepage?.trim()
+  if (link) {
+    try {
+      const url = new URL(/^[\w.-]+\.[a-z]{2,}(?:\/|$)/i.test(link) ? `https://${link}` : link)
+      if (url.protocol === 'https:' || url.protocol === 'http:') return url.href
+    } catch {
+      // Если адрес проекта неверный, используем GitHub Pages или репозиторий.
+    }
+  }
+  const match = htmlUrl?.match(/^https:\/\/github\.com\/([^/]+)\//)
+  if (!match || hasPages === false) return htmlUrl
+  const host = `${match[1].toLowerCase()}.github.io`
+  return name.toLowerCase() === host ? `https://${host}/` : `https://${host}/${name}/`
 }
 
 function RepoCard({ repo }) {
+  const projectUrl = projectUrlFromRepo(repo)
+
   return (
     <article className="relative card h-full min-w-0 border border-base-300 bg-base-200/70 transition-colors hover:border-primary/40">
       <div className="card-body gap-4 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <h2 className="min-w-0 break-all font-mono text-base font-semibold">
             <a
-              href={repo.htmlUrl}
+              href={projectUrl}
               target="_blank"
               rel="noreferrer"
               className="hover:text-primary after:absolute after:inset-0 after:content-['']"
             >
-
-            {repo.name}
+              {repo.name}
             </a>
           </h2>
           <FaGithub className="mt-0.5 shrink-0 text-lg text-base-content/25" aria-hidden="true" />
@@ -61,16 +79,14 @@ function RepoCard({ repo }) {
             </span>
             <span>{formatDate(repo.updatedAt)}</span>
           </div>
-          {repo.homepage && (
-            <a
-              href={repo.homepage}
-              target="_blank"
-              rel="noreferrer"
-              className="relative z-10 inline-flex items-center gap-1.5 text-primary hover:underline"
-            >
-              Демо <FaExternalLinkAlt aria-hidden="true" />
-            </a>
-          )}
+          <a
+            href={repo.htmlUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="relative z-10 inline-flex items-center gap-1.5 text-primary hover:underline"
+          >
+            <FaCode aria-hidden="true" /> Kod ko'rish
+          </a>
         </div>
       </div>
     </article>

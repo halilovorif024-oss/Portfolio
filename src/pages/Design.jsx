@@ -1,12 +1,14 @@
 import { Link, useParams } from 'react-router-dom'
 import { FaExternalLinkAlt, FaRegFolder } from 'react-icons/fa'
 import { designSections } from '../data/design'
+import NotFound from './NotFound'
 
 function Design() {
   const { section } = useParams()
   const activeSection = section
     ? designSections.find((group) => group.slug === section)
     : null
+  if (section && !activeSection) return <NotFound />
   const groups = activeSection ? [activeSection] : designSections
 
   return (
@@ -64,6 +66,8 @@ function Design() {
               <span>{items.length} элементов</span>
               <a
                 href={href}
+                target={href.startsWith('http') ? '_blank' : undefined}
+                rel={href.startsWith('http') ? 'noreferrer' : undefined}
                 className="inline-flex items-center gap-1.5 text-primary hover:underline"
               >
                 Ссылка на проект <FaExternalLinkAlt aria-hidden="true" />
